@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Royal Dublin Golf Club — Revolut Monday Group</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display for classic Royal Dublin styling & Inter for crisp legibility -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rdgc: {
+                            green: '#0f3d2e',
+                            dark: '#09271d',
+                            deep: '#051912',
+                            ivory: '#faf8f3',
+                            cream: '#f2efe6',
+                            brass: '#b59449',
+                            brassLight: '#cfa855',
+                            brassSoft: '#f6f0df'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for smooth tables and lists */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f2efe6;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c8c1ae;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0f3d2e;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-rdgc-ivory text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notifications Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal (Replaces confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rdgc-brassSoft text-rdgc-brass flex items-center justify-center shrink-0 border border-rdgc-brass/30">
+                    <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                </div>
+                <h3 id="confirm-title" class="font-serif text-xl font-bold text-rdgc-green">Confirm Action</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rdgc-green text-white hover:bg-rdgc-dark transition shadow-xs">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Roster Management Modal -->
+    <div id="roster-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">Revolut Monday Group</span>
+                    <h3 class="font-serif text-xl font-bold text-rdgc-green mt-0.5">Manage Member Roster & WHS Handicaps</h3>
+                </div>
+                <button onclick="closeRosterModal()" aria-label="Close roster modal" class="w-9 h-9 rounded-full hover:bg-rdgc-cream flex items-center justify-center text-slate-600 transition">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <!-- Add Member Form -->
+            <form onsubmit="addRosterMember(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 my-4 bg-rdgc-cream p-3.5 rounded-xl border border-stone-200">
+                <div class="sm:col-span-6">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Member Name</label>
+                    <input type="text" id="new-member-name" required placeholder="e.g. Colm Kavanagh" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">WHS Index</label>
+                    <input type="number" id="new-member-hi" required step="0.1" min="-5" max="54" placeholder="11.4" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                </div>
+                <div class="sm:col-span-3 flex items-end">
+                    <button type="submit" class="w-full py-2 px-3 rounded-lg bg-rdgc-green hover:bg-rdgc-dark text-white text-xs font-bold transition shadow-xs">
+                        <i class="fa-solid fa-plus mr-1 text-rdgc-brassLight"></i> Add Player
+                    </button>
+                </div>
+            </form>
+
+            <!-- Roster List -->
+            <div id="roster-modal-list" class="flex-1 overflow-y-auto divide-y divide-stone-200 pr-1">
+                <!-- Populated via JS -->
+            </div>
+
+            <div class="border-t border-stone-200 pt-4 mt-4 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-500">Total Roster: <strong id="roster-modal-count" class="text-rdgc-green">0</strong> players</span>
+                <button type="button" onclick="closeRosterModal()" class="px-5 py-2.5 rounded-xl bg-rdgc-green hover:bg-rdgc-dark text-white text-xs font-bold transition">
+                    Save & Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP HEADER -->
+    <header class="bg-rdgc-green text-white border-b-4 border-rdgc-brass shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                <!-- Club & Group Identity -->
+                <div class="flex items-start sm:items-center gap-4">
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-rdgc-dark border-2 border-rdgc-brass flex flex-col items-center justify-center shrink-0 shadow-inner">
+                        <span class="font-serif text-rdgc-brassLight font-bold text-lg sm:text-xl tracking-wider leading-none">RDGC</span>
+                        <span class="text-[9px] uppercase tracking-widest text-emerald-200/80 mt-1">BULL IS.</span>
+                    </div>
+                    <div>
+                        <div class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-rdgc-brassLight">
+                            THE ROYAL DUBLIN GOLF CLUB • NORTH BULL ISLAND
+                        </div>
+                        <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
+                            Revolut Monday Group
+                        </h1>
+                        <p class="text-emerald-100/85 text-xs sm:text-sm font-medium mt-0.5">
+                            2026 Season Report &amp; 2027 Season Companion
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Data & Season Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openRosterModal()" class="px-3.5 py-2 rounded-xl bg-rdgc-brass hover:bg-rdgc-brassLight text-rdgc-deep text-xs font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer">
+                        <i class="fa-solid fa-users-gear"></i> Manage Roster
+                    </button>
+                    <button onclick="exportJsonBackup()" class="px-3 py-2 rounded-xl bg-rdgc-dark hover:bg-rdgc-deep border border-emerald-700/70 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-file-export text-rdgc-brassLight"></i> Export JSON
+                    </button>
+                    <label class="px-3 py-2 rounded-xl bg-rdgc-dark hover:bg-rdgc-deep border border-emerald-700/70 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-file-import text-rdgc-brassLight"></i> Import JSON
+                        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJsonBackup(event)">
+                    </label>
+                    <button onclick="confirmStartFresh2027()" class="px-3 py-2 rounded-xl bg-rdgc-dark hover:bg-rdgc-deep border border-emerald-700/70 text-xs font-semibold text-emerald-100 flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-seedling text-rdgc-brassLight"></i> Start Fresh 2027 Season
+                    </button>
+                    <button onclick="confirmReset2026Report()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-left text-rdgc-brassLight"></i> Reset 2026 Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex gap-1.5 sm:gap-2 mt-5 overflow-x-auto pb-1 no-scrollbar" aria-label="Primary Navigation">
+                <button onclick="switchTab('overview')" id="tab-overview" class="nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap bg-rdgc-ivory text-rdgc-green shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-trophy text-rdgc-brass"></i> Overview &amp; Roll of Honour
+                </button>
+                <button onclick="switchTab('archive')" id="tab-archive" class="nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-rdgc-dark cursor-pointer">
+                    <i class="fa-solid fa-table-list text-rdgc-brassLight"></i> 39-Week Results Archive
+                </button>
+                <button onclick="switchTab('log-round')" id="tab-log-round" class="nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-rdgc-dark cursor-pointer">
+                    <i class="fa-solid fa-pen-to-square text-rdgc-brassLight"></i> Log Round &amp; Payouts
+                </button>
+                <button onclick="switchTab('tee-sheet')" id="tab-tee-sheet" class="nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-rdgc-dark cursor-pointer">
+                    <i class="fa-solid fa-clock text-rdgc-brassLight"></i> Tee Sheet Generator
+                </button>
+                <button onclick="switchTab('course-weather')" id="tab-course-weather" class="nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-rdgc-dark cursor-pointer">
+                    <i class="fa-solid fa-wind text-rdgc-brassLight"></i> Course &amp; Weather Analytics
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: OVERVIEW & ROLL OF HONOUR                                    -->
+        <!-- =================================================================== -->
+        <section id="view-overview" class="space-y-6">
+            <!-- Committee Opening Note -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 border-l-4 border-l-rdgc-brass shadow-xs">
+                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div class="space-y-2 max-w-4xl">
+                        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-rdgc-brass">
+                            <i class="fa-solid fa-scroll"></i> Committee Opening Note • Official Summary of the 2026 Weekly Competition Series
+                        </div>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            "A huge thank you to everyone in the Revolut Monday Group for your fantastic support, great turnout, and camaraderie across all 39 rounds of the 2026 season at Royal Dublin. We were blessed with mostly lovely links weather throughout the year, with plenty of sunlit Mondays, fast running fairways, and classic coastal conditions. As always, the pints in the clubhouse after play were a major highlight of our Mondays—especially when the occasional Hole-in-One showed up and the celebrations got underway! Your support made this a truly memorable year on the Bull Island links."
+                        </p>
+                        <p class="font-serif italic text-sm font-semibold text-rdgc-green pt-1">
+                            With thanks for a great year, Dave, Kevin &amp; Paddy 'El Junta'
+                        </p>
+                    </div>
+                    <div class="bg-rdgc-cream rounded-xl p-4 border border-stone-200 shrink-0 lg:w-64">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Season Window</div>
+                        <div class="font-serif text-lg font-bold text-rdgc-green mt-0.5">Jan 12 – Dec 14, 2026</div>
+                        <div id="overview-active-mode" class="text-xs font-semibold text-rdgc-brass mt-1">Official 2026 Dataset Active</div>
+                        <button onclick="switchTab('log-round')" class="mt-3 w-full py-2 px-3 rounded-lg bg-rdgc-green hover:bg-rdgc-dark text-white text-xs font-bold transition cursor-pointer">
+                            + Log New Round
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Season Metrics Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Metric 1: Rounds & Appearances -->
+                <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <span>Total Rounds</span>
+                        <i class="fa-solid fa-flag-checkered text-rdgc-green"></i>
+                    </div>
+                    <div id="metric-rounds" class="font-serif text-3xl font-bold text-rdgc-green mt-2">39</div>
+                    <div id="metric-rounds-sub" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        Jan 12 – Dec 14, 2026 • <strong class="text-rdgc-green">1,390</strong> appearances
+                    </div>
+                </div>
+
+                <!-- Metric 2: Field Size -->
+                <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <span>Average Field Size</span>
+                        <i class="fa-solid fa-users text-rdgc-brass"></i>
+                    </div>
+                    <div id="metric-avg-field" class="font-serif text-3xl font-bold text-rdgc-green mt-2">35.64</div>
+                    <div id="metric-field-sub" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        Range: <strong class="text-rdgc-green">20 – 59</strong> players (Mark Phelan 59, D. Beatty 20)
+                    </div>
+                </div>
+
+                <!-- Metric 3: Winner Prizes Paid -->
+                <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <span>Winner Prizes Paid</span>
+                        <i class="fa-solid fa-euro-sign text-rdgc-brass"></i>
+                    </div>
+                    <div id="metric-total-prizes" class="font-serif text-3xl font-bold text-rdgc-green mt-2">€2,188.00</div>
+                    <div id="metric-prizes-sub" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        Avg: <strong class="text-rdgc-green">€56.10</strong> / round • Range: <strong class="text-rdgc-green">€39 – €90</strong>
+                    </div>
+                </div>
+
+                <!-- Metric 4: Winning Scores & Champions -->
+                <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <span>Avg Winning Score</span>
+                        <i class="fa-solid fa-award text-rdgc-brass"></i>
+                    </div>
+                    <div id="metric-avg-score" class="font-serif text-3xl font-bold text-rdgc-green mt-2">31.28 <span class="text-base font-sans font-semibold text-slate-500">pts</span></div>
+                    <div id="metric-score-sub" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        High: <strong class="text-rdgc-green">35 pts</strong> (D. Brady, D. O'Grady) • Low: <strong class="text-rdgc-green">24 pts</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Champions Summary Strip -->
+            <div class="bg-rdgc-green text-white rounded-2xl px-5 py-4 border border-rdgc-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rdgc-dark border border-rdgc-brass/60 flex items-center justify-center text-rdgc-brassLight shrink-0">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-rdgc-brassLight">2026 Roll of Honour Snapshot</div>
+                        <div id="champions-summary-line" class="text-sm font-medium text-white">
+                            26 unique champions across 9 multi-time winners • Leader: Paul Sinnott (4 wins)
+                        </div>
+                    </div>
+                </div>
+                <button onclick="switchTab('archive')" class="px-3.5 py-2 rounded-xl bg-rdgc-dark hover:bg-rdgc-deep border border-rdgc-brass/50 text-xs font-bold text-rdgc-brassLight transition shrink-0 cursor-pointer">
+                    View All 39 Rounds <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- 2026 Roll of Honour (Grouped by Win Tiers) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-stone-200 pb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">Royal Dublin Monday Champions</span>
+                        <h2 class="font-serif text-2xl font-bold text-rdgc-green mt-0.5">2026 Roll of Honour</h2>
+                    </div>
+                    <p class="text-xs text-slate-500">Grouped by tournament wins, with winning dates and cumulative winner prizes</p>
+                </div>
+
+                <div id="roll-of-honour-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: 39-WEEK RESULTS ARCHIVE                                      -->
+        <!-- =================================================================== -->
+        <section id="view-archive" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-stone-200 pb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">Complete Season Log</span>
+                        <h2 class="font-serif text-2xl font-bold text-rdgc-green mt-0.5">39-Week Results Archive</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="archive-match-badge" class="px-3 py-1.5 rounded-full bg-rdgc-cream border border-stone-200 text-xs font-bold text-rdgc-green">
+                            39 of 39 rounds
+                        </span>
+                        <button onclick="resetArchiveFilters()" class="px-3 py-1.5 rounded-xl bg-rdgc-cream hover:bg-stone-200/70 border border-stone-200 text-xs font-semibold text-slate-700 transition cursor-pointer">
+                            <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Clear Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search & Filter Controls -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-rdgc-cream p-4 rounded-xl border border-stone-200">
+                    <!-- Search Input -->
+                    <div class="lg:col-span-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search Winner / Date / Notes</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="filter-search" oninput="renderArchiveTable()" placeholder="e.g. Sinnott, 14/12, sunshine..." class="w-full rounded-lg border border-stone-300 bg-white pl-8 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                        </div>
+                    </div>
+
+                    <!-- Month Filter -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Month</label>
+                        <select id="filter-month" onchange="renderArchiveTable()" class="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            <option value="all">All Months</option>
+                            <option value="-01-">January</option>
+                            <option value="-02-">February</option>
+                            <option value="-03-">March</option>
+                            <option value="-04-">April</option>
+                            <option value="-05-">May</option>
+                            <option value="-06-">June</option>
+                            <option value="-07-">July</option>
+                            <option value="-08-">August</option>
+                            <option value="-09-">September</option>
+                            <option value="-10-">October</option>
+                            <option value="-11-">November</option>
+                            <option value="-12-">December</option>
+                        </select>
+                    </div>
+
+                    <!-- Champion Filter -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Champion</label>
+                        <select id="filter-champion" onchange="renderArchiveTable()" class="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            <option value="all">All Champions</option>
+                        </select>
+                    </div>
+
+                    <!-- Min / Max Players -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Min / Max Players</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="filter-min-players" min="0" max="150" oninput="renderArchiveTable()" placeholder="Min" class="w-1/2 rounded-lg border border-stone-300 bg-white px-2 py-2 text-xs text-center focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            <input type="number" id="filter-max-players" min="0" max="150" oninput="renderArchiveTable()" placeholder="Max" class="w-1/2 rounded-lg border border-stone-300 bg-white px-2 py-2 text-xs text-center focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                        </div>
+                    </div>
+
+                    <!-- Weather Keyword Filter -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Weather Condition</label>
+                        <select id="filter-weather-cat" onchange="renderArchiveTable()" class="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            <option value="all">All Weather</option>
+                            <option value="sunny">Sunny / Warm / Dry</option>
+                            <option value="breeze">Breeze / Coastal Wind</option>
+                            <option value="winter">Cool / Winter / Gusty</option>
+                            <option value="damp">Rain / Drizzle / Mist</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Filtered Totals Bar -->
+                <div id="archive-filtered-summary" class="flex flex-wrap items-center justify-between gap-2 text-xs bg-rdgc-brassSoft/60 border border-rdgc-brass/30 rounded-xl px-4 py-2.5 text-rdgc-green font-medium">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Archive Table -->
+                <div class="overflow-x-auto rounded-xl border border-stone-200 max-h-[560px] overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="sticky top-0 bg-rdgc-green text-white text-xs uppercase tracking-wider z-10">
+                            <tr>
+                                <th class="py-3.5 px-3.5 font-semibold w-12 text-center">#</th>
+                                <th class="py-3.5 px-3.5 font-semibold">Date</th>
+                                <th class="py-3.5 px-3.5 font-semibold text-center">Players</th>
+                                <th class="py-3.5 px-3.5 font-semibold">Winner</th>
+                                <th class="py-3.5 px-3.5 font-semibold text-center">Score</th>
+                                <th class="py-3.5 px-3.5 font-semibold text-right">Prize</th>
+                                <th class="py-3.5 px-3.5 font-semibold">Weather on the Day</th>
+                                <th class="py-3.5 px-3.5 font-semibold text-center w-16">Remove</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archive-table-body" class="divide-y divide-stone-200">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: LOG ROUND & PAYOUTS                                          -->
+        <!-- =================================================================== -->
+        <section id="view-log-round" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Round Entry Form -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                    <div class="border-b border-stone-200 pb-4">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">Weekly Competition Entry</span>
+                        <h2 class="font-serif text-2xl font-bold text-rdgc-green mt-0.5">Log Monday Round &amp; Payouts</h2>
+                        <p class="text-xs text-slate-500 mt-1">Record a new round, compute winner and place payouts or extras, and append directly to standings and the archive.</p>
+                    </div>
+
+                    <form id="log-round-form" onsubmit="handleSaveRound(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Monday Date</label>
+                                <input type="date" id="input-round-date" required class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Players in Field</label>
+                                <input type="number" id="input-round-players" min="1" max="200" value="36" required oninput="calculateRoundPayouts()" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Stableford Score (Pts)</label>
+                                <input type="number" id="input-round-score" min="1" max="60" value="32" required oninput="calculateRoundPayouts()" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm font-bold text-rdgc-green focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            </div>
+                        </div>
+
+                        <!-- Winner Selector -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Competition Winner</label>
+                            <select id="input-round-winner" required class="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-rdgc-green focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                                <!-- Populated from roster via JS -->
+                            </select>
+                        </div>
+
+                        <!-- Pot, Entry Fee & Extras -->
+                        <div class="bg-rdgc-cream rounded-xl p-4 border border-stone-200 space-y-3.5">
+                            <div class="text-xs font-bold uppercase tracking-wider text-rdgc-green">Pot, Entry Fee &amp; Extras Calculator</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Entry Fee / Player (€)</label>
+                                    <input type="number" id="input-entry-fee" min="0" step="0.5" value="2" oninput="calculateRoundPayouts()" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Winner Prize Override (€)</label>
+                                    <input type="number" id="input-winner-prize-override" min="0" step="1" placeholder="Auto (e.g. €56)" oninput="calculateRoundPayouts()" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Twos / NTP Pot (€)</label>
+                                    <input type="number" id="input-twos-pot" min="0" step="1" value="0" oninput="calculateRoundPayouts()" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-bold">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payout Split Mode</label>
+                                    <select id="input-split-mode" onchange="calculateRoundPayouts()" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold">
+                                        <option value="winner_take_prize">2026 Report Style (1st Prize ~€1.55/player)</option>
+                                        <option value="pot_60_25_15">Top-3 Pot Split (60% / 25% / 15%)</option>
+                                        <option value="pot_70_30">Top-2 Pot Split (70% / 30%)</option>
+                                        <option value="full_pot_winner">Winner Takes Full Sweep Pot</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Twos / NTP / Countback Notes</label>
+                                    <input type="text" id="input-cb-notes" placeholder="e.g. Won on back 9 (17 pts); 2s on 6th" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Weather on the Day -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Weather on the Day (Bull Island)</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <select id="input-weather-preset" onchange="applyRoundWeatherPreset()" class="rounded-xl border border-stone-300 bg-rdgc-cream px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                                    <option value="">Quick Weather Preset...</option>
+                                    <option value="Warm, sunny coastal weather, gentle Dublin Bay breeze">Sunny &amp; gentle bay breeze</option>
+                                    <option value="Crisp, dry links weather, fresh coastal breeze">Crisp, dry &amp; fresh breeze</option>
+                                    <option value="Cool, brisk maritime winter day, gusty wind">Cool, brisk &amp; gusty wind</option>
+                                    <option value="Light rain & drizzle with steady sea breeze">Light rain &amp; sea breeze</option>
+                                </select>
+                                <input type="text" id="input-round-weather" value="Crisp, dry links weather, fresh coastal breeze" required placeholder="Describe wind, temp & turf conditions" class="flex-1 rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-stone-200">
+                            <button type="reset" onclick="setTimeout(calculateRoundPayouts, 0)" class="px-4 py-2.5 rounded-xl border border-stone-300 text-xs font-semibold text-slate-600 hover:bg-stone-100 transition cursor-pointer">
+                                Reset Form
+                            </button>
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-rdgc-green hover:bg-rdgc-dark text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-check text-rdgc-brassLight"></i> Save Round &amp; Update Season
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right Column: Live Payout & Countback Summary -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-rdgc-green text-white rounded-2xl p-6 shadow-lg border border-rdgc-dark">
+                        <div class="flex items-center justify-between border-b border-white/15 pb-4">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brassLight">Live Calculation</span>
+                                <h3 class="font-serif text-xl font-bold mt-0.5">Payout &amp; Pot Breakdown</h3>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[11px] text-emerald-200 block">1st Place Prize</span>
+                                <span id="preview-first-prize" class="font-serif text-2xl font-bold text-rdgc-brassLight">€56</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5 my-4 text-center">
+                            <div class="bg-rdgc-dark/80 rounded-xl p-3 border border-white/10">
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-200">Entry Pot</div>
+                                <div id="preview-gross-pot" class="text-sm font-bold text-white mt-0.5">€72.00</div>
+                            </div>
+                            <div class="bg-rdgc-dark/80 rounded-xl p-3 border border-white/10">
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-200">Twos / NTP</div>
+                                <div id="preview-twos-pot" class="text-sm font-bold text-rdgc-brassLight mt-0.5">€0.00</div>
+                            </div>
+                            <div class="bg-rdgc-dark/80 rounded-xl p-3 border border-white/10">
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-200">Vs 2026 Avg</div>
+                                <div id="preview-score-diff" class="text-sm font-bold text-white mt-0.5">+0.72 pts</div>
+                            </div>
+                        </div>
+
+                        <div id="preview-payout-rows" class="space-y-2.5 my-4">
+                            <!-- Populated via JS -->
+                        </div>
+
+                        <div class="bg-rdgc-dark/70 rounded-xl p-3.5 border border-white/10 text-xs text-emerald-100 space-y-1">
+                            <div class="font-bold text-rdgc-brassLight flex items-center gap-1.5">
+                                <i class="fa-solid fa-scale-balanced"></i> Countback &amp; Competition Notes
+                            </div>
+                            <p id="preview-notes-text" class="text-[11px] text-emerald-100/90 leading-relaxed">
+                                Tied scores are separated by Back 9 (Holes 10–18), Back 6 (13–18), Back 3 (16–18), then Hole 18.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: TEE SHEET GENERATOR                                          -->
+        <!-- =================================================================== -->
+        <section id="view-tee-sheet" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Attendance & Draw Settings -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                    <div class="border-b border-stone-200 pb-4">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">1st Tee • North Bull Island</span>
+                        <h2 class="font-serif text-2xl font-bold text-rdgc-green mt-0.5">Tee Sheet Generator</h2>
+                        <p class="text-xs text-slate-500 mt-1">Select who is playing Monday, choose 3-balls or 4-balls, and pick a pairing method.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Monday Date</label>
+                            <input type="date" id="ts-date" onchange="renderTeeSheetView()" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Starting Tee &amp; Time</label>
+                            <div class="flex gap-1.5">
+                                <select id="ts-tee" onchange="renderTeeSheetView()" class="rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                                    <option value="1st Tee">1st Tee</option>
+                                    <option value="10th Tee">10th Tee</option>
+                                </select>
+                                <input type="time" id="ts-start-time" value="09:00" onchange="renderTeeSheetView()" class="flex-1 rounded-xl border border-stone-300 px-2.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Group Format</label>
+                            <select id="ts-group-size" onchange="generateTeeSheetGroups(false)" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                                <option value="auto">Smart Mix (3-Balls &amp; 4-Balls)</option>
+                                <option value="3">3-Balls (Preferred)</option>
+                                <option value="4">4-Balls (Preferred)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Pairing Method</label>
+                            <select id="ts-pairing-mode" onchange="generateTeeSheetGroups(false)" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                                <option value="random">Random Draw</option>
+                                <option value="balanced">Balanced Handicap</option>
+                                <option value="standings">Standings / Roll of Honour</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tee Interval (Minutes)</label>
+                        <select id="ts-interval" onchange="renderTeeSheetView()" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                            <option value="7">Every 7 minutes</option>
+                            <option value="8" selected>Every 8 minutes</option>
+                            <option value="9">Every 9 minutes</option>
+                            <option value="10">Every 10 minutes</option>
+                        </select>
+                    </div>
+
+                    <!-- Attending Players Roster -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                Attending Players (<span id="ts-attending-count" class="text-rdgc-green">0</span>)
+                            </span>
+                            <div class="flex gap-3 text-xs">
+                                <button type="button" onclick="setAllAttending(true)" class="font-bold text-rdgc-green hover:underline cursor-pointer">Select All</button>
+                                <button type="button" onclick="setAllAttending(false)" class="font-semibold text-slate-500 hover:underline cursor-pointer">Clear All</button>
+                            </div>
+                        </div>
+                        <div id="ts-roster-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="generateTeeSheetGroups(true)" class="w-full py-3 rounded-xl bg-rdgc-green hover:bg-rdgc-dark text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-shuffle text-rdgc-brassLight"></i> Generate / Shuffle Tee Sheet
+                    </button>
+                </div>
+
+                <!-- Right Column: Tee Sheet Groups & One-Click WhatsApp Copy -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 pb-4">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">Championship Links Draw</span>
+                            <h3 class="font-serif text-xl font-bold text-rdgc-green mt-0.5">Monday Tee Times</h3>
+                        </div>
+                        <button type="button" onclick="copyWhatsAppSheet()" class="px-4 py-2.5 rounded-xl bg-rdgc-green hover:bg-rdgc-dark text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-brands fa-whatsapp text-rdgc-brassLight text-base"></i> Copy WhatsApp Tee Sheet
+                        </button>
+                    </div>
+
+                    <div id="ts-groups-container" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <div class="pt-4 border-t border-stone-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-500">WhatsApp Formatted Output</label>
+                            <span class="text-[11px] text-slate-400">Ready to paste into group chat</span>
+                        </div>
+                        <textarea id="ts-whatsapp-text" readonly rows="8" class="w-full rounded-xl bg-rdgc-cream border border-stone-300 p-3.5 text-xs font-mono text-slate-800 focus:outline-none"></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 5: COURSE & WEATHER ANALYTICS                                   -->
+        <!-- =================================================================== -->
+        <section id="view-course-weather" class="hidden space-y-6">
+            <!-- Royal Dublin Championship Links Scorecard (Par 72) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">North Bull Island • Par 72 Links Reference</span>
+                        <h2 class="font-serif text-2xl font-bold text-rdgc-green mt-0.5">The Royal Dublin Championship Scorecard</h2>
+                        <p class="text-xs text-slate-500 mt-1">Classic links layout with Front 9 (Out 35), Back 9 (In 37), and Stroke Index (SI) guide</p>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <div class="bg-rdgc-cream px-3.5 py-2 rounded-xl border border-stone-200 text-center">
+                            <span class="text-[10px] font-bold uppercase text-slate-500 block">Out</span>
+                            <span class="font-serif text-lg font-bold text-rdgc-green">35</span>
+                        </div>
+                        <div class="bg-rdgc-cream px-3.5 py-2 rounded-xl border border-stone-200 text-center">
+                            <span class="text-[10px] font-bold uppercase text-slate-500 block">In</span>
+                            <span class="font-serif text-lg font-bold text-rdgc-green">37</span>
+                        </div>
+                        <div class="bg-rdgc-green text-white px-4 py-2 rounded-xl text-center">
+                            <span class="text-[10px] font-bold uppercase text-rdgc-brassLight block">Par</span>
+                            <span class="font-serif text-lg font-bold">72</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Front 9 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center text-xs border-collapse min-w-[640px]">
+                        <thead>
+                            <tr class="bg-rdgc-green text-white">
+                                <th class="py-2.5 px-3 text-left font-bold rounded-tl-xl w-28">Front 9</th>
+                                <th class="py-2.5 px-2">1</th><th class="py-2.5 px-2">2</th><th class="py-2.5 px-2">3</th>
+                                <th class="py-2.5 px-2">4</th><th class="py-2.5 px-2">5</th><th class="py-2.5 px-2">6</th>
+                                <th class="py-2.5 px-2">7</th><th class="py-2.5 px-2">8</th><th class="py-2.5 px-2">9</th>
+                                <th class="py-2.5 px-3 bg-rdgc-dark text-rdgc-brassLight font-bold rounded-tr-xl w-20">OUT</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-stone-200 border-x border-b border-stone-200">
+                            <tr class="bg-rdgc-cream/70 text-slate-700 font-medium">
+                                <td class="py-2 px-3 text-left font-bold text-slate-800">Yards (Green)</td>
+                                <td>418</td><td>436</td><td>412</td><td>168</td><td>515</td><td>194</td><td>398</td><td>432</td><td>154</td>
+                                <td class="font-bold text-rdgc-green bg-stone-100">3,127</td>
+                            </tr>
+                            <tr class="font-bold text-rdgc-green bg-white">
+                                <td class="py-2 px-3 text-left">Par</td>
+                                <td>4</td><td>4</td><td>4</td><td>3</td><td>5</td><td>3</td><td>4</td><td>4</td><td>3</td>
+                                <td class="bg-stone-100">35</td>
+                            </tr>
+                            <tr class="text-slate-600 bg-white">
+                                <td class="py-2 px-3 text-left font-bold text-slate-800">Stroke Index</td>
+                                <td>7</td><td>1</td><td>9</td><td>17</td><td>11</td><td>13</td><td>5</td><td>3</td><td>15</td>
+                                <td class="bg-stone-100 font-semibold">—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Back 9 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center text-xs border-collapse min-w-[640px]">
+                        <thead>
+                            <tr class="bg-rdgc-green text-white">
+                                <th class="py-2.5 px-3 text-left font-bold rounded-tl-xl w-28">Back 9</th>
+                                <th class="py-2.5 px-2">10</th><th class="py-2.5 px-2">11</th><th class="py-2.5 px-2">12</th>
+                                <th class="py-2.5 px-2">13</th><th class="py-2.5 px-2">14</th><th class="py-2.5 px-2">15</th>
+                                <th class="py-2.5 px-2">16</th><th class="py-2.5 px-2">17</th><th class="py-2.5 px-2">18</th>
+                                <th class="py-2.5 px-3 bg-rdgc-dark text-rdgc-brassLight font-bold rounded-tr-xl w-20">IN / TOT</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-stone-200 border-x border-b border-stone-200">
+                            <tr class="bg-rdgc-cream/70 text-slate-700 font-medium">
+                                <td class="py-2 px-3 text-left font-bold text-slate-800">Yards (Green)</td>
+                                <td>410</td><td>522</td><td>176</td><td>424</td><td>496</td><td>415</td><td>389</td><td>530</td><td>435</td>
+                                <td class="font-bold text-rdgc-green bg-stone-100">3,797 <span class="text-[10px] text-slate-500 block">Tot: 6,924</span></td>
+                            </tr>
+                            <tr class="font-bold text-rdgc-green bg-white">
+                                <td class="py-2 px-3 text-left">Par</td>
+                                <td>4</td><td>5</td><td>3</td><td>4</td><td>5</td><td>4</td><td>4</td><td>5</td><td>4</td>
+                                <td class="bg-stone-100">37 <span class="text-[10px] text-slate-600 block">Par 72</span></td>
+                            </tr>
+                            <tr class="text-slate-600 bg-white">
+                                <td class="py-2 px-3 text-left font-bold text-slate-800">Stroke Index</td>
+                                <td>10</td><td>14</td><td>18</td><td>2</td><td>12</td><td>4</td><td>16</td><td>6</td><td>8</td>
+                                <td class="bg-stone-100 font-semibold">—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Weather, Field Sizes, Winning Scores & Prizes Analytics -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-xs space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200 pb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-rdgc-brass">Bull Island Conditions Insights</span>
+                        <h3 class="font-serif text-xl font-bold text-rdgc-green mt-0.5">Weather, Turnout, Winning Scores &amp; Prize Analytics</h3>
+                    </div>
+                    <span id="analytics-sample-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-rdgc-cream border border-stone-200 text-rdgc-green">
+                        Based on 39 rounds
+                    </span>
+                </div>
+
+                <!-- Summary Cards by Weather Condition -->
+                <div id="weather-analytics-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Seasonal / Monthly Breakdown Table -->
+                <div class="pt-2">
+                    <h4 class="font-serif text-base font-bold text-rdgc-green mb-3">Month-by-Month Field Size, Winning Score &amp; Prize Summary</h4>
+                    <div class="overflow-x-auto rounded-xl border border-stone-200">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead class="bg-rdgc-green text-white text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th class="py-3 px-4 font-semibold">Month</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Rounds</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Avg Field</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Avg Win Score</th>
+                                    <th class="py-3 px-4 font-semibold text-center">High Score</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Total Prizes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-analytics-body" class="divide-y divide-stone-200">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-stone-200 py-5 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>The Royal Dublin Golf Club • Revolut Monday Group (Dave, Kevin &amp; Paddy 'El Junta')</span>
+            <span>Stored locally in your browser • Export JSON anytime for backup</span>
+        </div>
+    </footer>
+
+    <script>
+        // =====================================================================
+        // OFFICIAL 2026 SEASON REPORT DATASET
+        // =====================================================================
+        const STORAGE_KEY = 'rdgc_revolut_monday_companion_v1';
+
+        const OFFICIAL_2026_ROSTER = [
+            { id: 'paul_sinnott', name: 'Paul Sinnott', hi: 10.4 },
+            { id: 'dave_oneill', name: "Dave O'Neill", hi: 9.8 },
+            { id: 'dominick_ogrady', name: "Dominick O'Grady", hi: 11.2 },
+            { id: 'joe_kearney', name: 'Joe Kearney', hi: 12.1 },
+            { id: 'john_phelan', name: 'John Phelan', hi: 8.9 },
+            { id: 'dermot_brady', name: 'Dermot Brady', hi: 13.4 },
+            { id: 'daragh_fagan', name: 'Daragh "The Nipper" Fagan', hi: 11.6 },
+            { id: 'sean_mcglynn', name: 'Sean McGlynn', hi: 10.1 },
+            { id: 'richie_gahan', name: 'Richie Gahan', hi: 12.8 },
+            { id: 'gary_keogh', name: 'Gary Keogh', hi: 9.5 },
+            { id: 'louis_ocarroll', name: "Louis O'Carroll", hi: 14.2 },
+            { id: 'pat_foley', name: 'Pat Foley', hi: 11.9 },
+            { id: 'john_wallace', name: 'John Wallace', hi: 9.4 },
+            { id: 'brian_byrne', name: 'Brian Byrne', hi: 10.7 },
+            { id: 'damien_reville', name: 'Damien Reville', hi: 12.5 },
+            { id: 'brian_curtis', name: 'Brian Curtis', hi: 8.6 },
+            { id: 'martyn_farrows', name: 'Martyn Farrows', hi: 11.2 },
+            { id: 'noel_garry', name: 'Noel Garry', hi: 13.9 },
+            { id: 'peter_odaly', name: "Peter O'Daly", hi: 12.3 },
+            { id: 'derek_beatty', name: 'Derek Beatty', hi: 15.1 },
+            { id: 'jimmy_white', name: 'Jimmy White', hi: 14.0 },
+            { id: 'seamus_mccarville', name: 'Seamus McCarville', hi: 13.2 },
+            { id: 'tony_collins', name: 'Tony Collins', hi: 15.3 },
+            { id: 'joe_oflaherty', name: "Joe O'Flaherty", hi: 13.1 },
+            { id: 'mark_collins', name: 'Mark Collins', hi: 11.8 },
+            { id: 'mark_phelan', name: 'Mark Phelan', hi: 10.5 }
+        ];
+
+        // Exact 39 rounds from the 2026 Season Report (Jan 12 – Dec 14, 2026)
+        const OFFICIAL_2026_ROUNDS = [
+            { id: 'r26_01', date: '2026-01-12', players: 45, winnerId: 'sean_mcglynn', score: 30, prize: 68, weather: 'Cool, brisk maritime winter day, gusty wind' },
+            { id: 'r26_02', date: '2026-01-19', players: 26, winnerId: 'richie_gahan', score: 24, prize: 39, weather: 'Brisk, damp coastal winter with fresh links winds' },
+            { id: 'r26_03', date: '2026-01-26', players: 32, winnerId: 'john_phelan', score: 30, prize: 48, weather: 'Blustery late-January links breeze, cool (~7-8°C)' },
+            { id: 'r26_04', date: '2026-02-16', players: 36, winnerId: 'seamus_mccarville', score: 27, prize: 54, weather: 'Cold, overcast winter skies, stiff sea breeze' },
+            { id: 'r26_05', date: '2026-02-23', players: 41, winnerId: 'paul_sinnott', score: 31, prize: 62, weather: 'Cool, moderate coastal sea breeze, bright spells' },
+            { id: 'r26_06', date: '2026-03-09', players: 43, winnerId: 'dave_oneill', score: 28, prize: 70, weather: 'Early mist clearing to cool, damp spring conditions' },
+            { id: 'r26_07', date: '2026-03-13', players: 30, winnerId: 'joe_kearney', score: 31, prize: 45, weather: 'Overcast early-spring coastal weather, light breeze' },
+            { id: 'r26_08', date: '2026-03-23', players: 28, winnerId: 'john_phelan', score: 34, prize: 56, weather: 'Fresh spring links breeze, moderate coastal wind' },
+            { id: 'r26_09', date: '2026-03-30', players: 31, winnerId: 'peter_odaly', score: 30, prize: 50, weather: 'Light rain & drizzle with steady sea breeze' },
+            { id: 'r26_10', date: '2026-04-13', players: 44, winnerId: 'joe_kearney', score: 31, prize: 66, weather: 'Crisp, dry spring conditions, fresh links breeze' },
+            { id: 'r26_11', date: '2026-04-27', players: 29, winnerId: 'dominick_ogrady', score: 33, prize: 45, weather: 'Fine, dry late-April links weather, bright spells' },
+            { id: 'r26_12', date: '2026-05-11', players: 27, winnerId: 'tony_collins', score: 31, prize: 40, weather: 'Mild, sunny May weather, firming fairways' },
+            { id: 'r26_13', date: '2026-05-18', players: 32, winnerId: 'paul_sinnott', score: 32, prize: 50, weather: 'Clear, sunny links afternoon, light coastal breeze' },
+            { id: 'r26_14', date: '2026-05-25', players: 32, winnerId: 'paul_sinnott', score: 34, prize: 50, weather: 'Warm, pleasant late-May sunshine, fast fairways' },
+            { id: 'r26_15', date: '2026-06-08', players: 33, winnerId: 'noel_garry', score: 30, prize: 50, weather: 'Warm, bright early-summer sunshine (~18°C)' },
+            { id: 'r26_16', date: '2026-06-15', players: 34, winnerId: 'brian_curtis', score: 33, prize: 50, weather: 'Warm, sunny coastal weather, gentle Dublin Bay breeze' },
+            { id: 'r26_17', date: '2026-06-22', players: 42, winnerId: 'pat_foley', score: 32, prize: 63, weather: 'Warm, dry summer afternoon, fast-running links' },
+            { id: 'r26_18', date: '2026-06-29', players: 47, winnerId: 'gary_keogh', score: 33, prize: 75, weather: 'Peak June warmth (~19-20°C), dry, firm fairways' },
+            { id: 'r26_19', date: '2026-07-06', players: 36, winnerId: 'daragh_fagan', score: 30, prize: 54, weather: 'Warm, settled early-July afternoon, light sea breeze' },
+            { id: 'r26_20', date: '2026-07-13', players: 31, winnerId: 'sean_mcglynn', score: 30, prize: 47, weather: 'Mild, bright mid-summer coastal weather, gentle breeze' },
+            { id: 'r26_21', date: '2026-07-20', players: 37, winnerId: 'john_wallace', score: 33, prize: 60, weather: 'Warm, dry summer links afternoon (~20°C)' },
+            { id: 'r26_22', date: '2026-07-27', players: 26, winnerId: 'dermot_brady', score: 35, prize: 40, weather: 'Warm, settled late-July sunshine, light sea breeze' },
+            { id: 'r26_23', date: '2026-08-10', players: 43, winnerId: 'louis_ocarroll', score: 32, prize: 65, weather: 'Mild, breezy August conditions, dry fast turf' },
+            { id: 'r26_24', date: '2026-08-17', players: 37, winnerId: 'dominick_ogrady', score: 35, prize: 55, weather: 'Warm, sunny late-summer links weather (~19°C)' },
+            { id: 'r26_25', date: '2026-08-24', players: 31, winnerId: 'jimmy_white', score: 34, prize: 47, weather: 'Mild, pleasant late-August links afternoon' },
+            { id: 'r26_26', date: '2026-08-31', players: 39, winnerId: 'brian_byrne', score: 32, prize: 60, weather: 'Mild, brisk end-of-August coastal conditions' },
+            { id: 'r26_27', date: '2026-09-07', players: 34, winnerId: 'martyn_farrows', score: 30, prize: 50, weather: 'Mild early-autumn weather, light coastal breeze' },
+            { id: 'r26_28', date: '2026-09-14', players: 40, winnerId: 'damien_reville', score: 32, prize: 60, weather: 'Mild mid-September conditions, moderate breeze' },
+            { id: 'r26_29', date: '2026-09-16', players: 32, winnerId: 'dave_oneill', score: 32, prize: 60, weather: 'Mild, bright afternoon with light coastal winds' },
+            { id: 'r26_30', date: '2026-09-21', players: 40, winnerId: 'joe_oflaherty', score: 34, prize: 60, weather: 'Pleasant late-September sunshine, light coastal breeze' },
+            { id: 'r26_31', date: '2026-10-05', players: 35, winnerId: 'mark_collins', score: 32, prize: 55, weather: 'Mild, bright early-October links afternoon, gentle coastal breeze' },
+            { id: 'r26_32', date: '2026-10-12', players: 39, winnerId: 'dave_oneill', score: 33, prize: 82, weather: 'Crisp, bright mid-October links day, gentle sea air' },
+            { id: 'r26_33', date: '2026-10-19', players: 27, winnerId: 'richie_gahan', score: 32, prize: 41, weather: 'Cool, breezy autumn afternoon, scattered cloud' },
+            { id: 'r26_34', date: '2026-11-02', players: 41, winnerId: 'dominick_ogrady', score: 30, prize: 62, weather: 'Cool, settled early-November links weather, light wind' },
+            { id: 'r26_35', date: '2026-11-09', players: 35, winnerId: 'paul_sinnott', score: 29, prize: 55, weather: 'Crisp cool autumn day (~5-11°C) dry air' },
+            { id: 'r26_36', date: '2026-11-16', players: 20, winnerId: 'derek_beatty', score: 26, prize: 50, weather: 'Cool, breezy mid-November coastal afternoon' },
+            { id: 'r26_37', date: '2026-11-23', players: 39, winnerId: 'dermot_brady', score: 31, prize: 60, weather: 'Cool, dry late-November links weather, moderate breeze' },
+            { id: 'r26_38', date: '2026-12-07', players: 37, winnerId: 'daragh_fagan', score: 34, prize: 55, weather: 'Cool, settled early-December weather, bright intervals' },
+            { id: 'r26_39', date: '2026-12-14', players: 59, winnerId: 'mark_phelan', score: 30, prize: 90, weather: 'Crisp, dry mid-December Christmas finale, light sea breeze' }
+        ];
+
+        // Application State
+        let state = {
+            roster: [],
+            rounds: [],
+            attendingIds: [],
+            teeGroups: []
+        };
+
+        // =====================================================================
+        // INITIALIZATION & STORAGE
+        // =====================================================================
+        function loadInitialState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.roster = Array.isArray(parsed.roster) ? parsed.roster : cloneOfficialRoster();
+                    state.rounds = Array.isArray(parsed.rounds) ? parsed.rounds : cloneOfficialRounds();
+                    state.attendingIds = Array.isArray(parsed.attendingIds) ? parsed.attendingIds : state.roster.map(p => p.id);
+                    state.teeGroups = Array.isArray(parsed.teeGroups) ? parsed.teeGroups : [];
+                } else {
+                    resetToOfficialDataset(false);
+                }
+            } catch (err) {
+                console.error('Failed to read localStorage:', err);
+                resetToOfficialDataset(false);
+            }
+        }
+
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                showToast('Storage limit reached or blocked in this browser.', 'error');
+            }
+        }
+
+        function cloneOfficialRoster() {
+            return OFFICIAL_2026_ROSTER.map(p => ({ ...p }));
+        }
+
+        function cloneOfficialRounds() {
+            return OFFICIAL_2026_ROUNDS.map(r => ({ ...r }));
+        }
+
+        function resetToOfficialDataset(notify = true) {
+            state.roster = cloneOfficialRoster();
+            state.rounds = cloneOfficialRounds();
+            state.attendingIds = state.roster.map(p => p.id);
+            state.teeGroups = [];
+            persistState();
+            renderAllViews();
+            generateTeeSheetGroups(false);
+            if (notify) {
+                showToast('Restored the official 2026 Season Report dataset (39 rounds, 26 champions).', 'success');
+            }
+        }
+
+        function getUpcomingMondayIso() {
+            const now = new Date();
+            const day = now.getDay(); // 0=Sun, 1=Mon
+            const diff = day === 1 ? 0 : (8 - day) % 7;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diff);
+            return monday.toISOString().split('T')[0];
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadInitialState();
+            const nextMon = getUpcomingMondayIso();
+            document.getElementById('input-round-date').value = nextMon;
+            document.getElementById('ts-date').value = nextMon;
+
+            renderAllViews();
+            if (state.teeGroups.length === 0) {
+                generateTeeSheetGroups(false);
+            } else {
+                renderTeeSheetView();
+            }
+        });
+
+        function renderAllViews() {
+            populateWinnerSelect();
+            populateChampionFilter();
+            renderOverviewAndRollOfHonour();
+            renderArchiveTable();
+            calculateRoundPayouts();
+            renderTeeSheetRoster();
+            renderCourseAndWeatherAnalytics();
+        }
+
+        // =====================================================================
+        // TAB NAVIGATION
+        // =====================================================================
+        function switchTab(tabKey) {
+            const views = {
+                'overview': 'view-overview',
+                'archive': 'view-archive',
+                'log-round': 'view-log-round',
+                'tee-sheet': 'view-tee-sheet',
+                'course-weather': 'view-course-weather'
+            };
+
+            Object.entries(views).forEach(([key, elemId]) => {
+                const el = document.getElementById(elemId);
+                const btn = document.getElementById('tab-' + key);
+                if (key === tabKey) {
+                    el.classList.remove('hidden');
+                    btn.className = 'nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap bg-rdgc-ivory text-rdgc-green shadow-sm cursor-pointer';
+                } else {
+                    el.classList.add('hidden');
+                    btn.className = 'nav-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-rdgc-dark cursor-pointer';
+                }
+            });
+        }
+
+        // =====================================================================
+        // SEASON STATS & ROLL OF HONOUR CALCULATIONS
+        // =====================================================================
+        function getPlayerNameById(id) {
+            const found = state.roster.find(p => p.id === id);
+            return found ? found.name : 'Group Member';
+        }
+
+        function computeChampionStats() {
+            const map = {};
+            state.roster.forEach(p => {
+                map[p.id] = {
+                    id: p.id,
+                    name: p.name,
+                    hi: Number(p.hi) || 0,
+                    wins: 0,
+                    winDates: [],
+                    totalPrize: 0,
+                    totalPoints: 0,
+                    bestScore: 0
+                };
+            });
+
+            state.rounds.forEach(r => {
+                const wid = r.winnerId;
+                if (!wid) return;
+                if (!map[wid]) {
+                    map[wid] = {
+                        id: wid,
+                        name: getPlayerNameById(wid),
+                        hi: 12.0,
+                        wins: 0,
+                        winDates: [],
+                        totalPrize: 0,
+                        totalPoints: 0,
+                        bestScore: 0
+                    };
+                }
+                const entry = map[wid];
+                const pts = Number(r.score) || 0;
+                const prize = Number(r.prize) || 0;
+                entry.wins += 1;
+                entry.winDates.push(formatShortDayMonth(r.date));
+                entry.totalPrize += prize;
+                entry.totalPoints += pts;
+                if (pts > entry.bestScore) entry.bestScore = pts;
+            });
+
+            return Object.values(map);
+        }
+
+        function renderOverviewAndRollOfHonour() {
+            const rounds = state.rounds;
+            const totalRounds = rounds.length;
+            const totalAppearances = rounds.reduce((sum, r) => sum + (Number(r.players) || 0), 0);
+            const avgField = totalRounds > 0 ? (totalAppearances / totalRounds).toFixed(2) : '0.00';
+            const totalPrizes = rounds.reduce((sum, r) => sum + (Number(r.prize) || 0), 0);
+            const avgPrize = totalRounds > 0 ? (totalPrizes / totalRounds).toFixed(2) : '0.00';
+            const avgScore = totalRounds > 0
+                ? (rounds.reduce((sum, r) => sum + (Number(r.score) || 0), 0) / totalRounds).toFixed(2)
+                : '0.00';
+
+            const modeEl = document.getElementById('overview-active-mode');
+            if (totalRounds === 39 && Math.abs(totalPrizes - 2188) < 0.01) {
+                modeEl.textContent = 'Official 2026 Report Baseline';
+            } else if (totalRounds === 0) {
+                modeEl.textContent = '2027 Fresh Season (0 Rounds)';
+            } else {
+                modeEl.textContent = `Custom / Updated (${totalRounds} Rounds)`;
+            }
+
+            document.getElementById('metric-rounds').textContent = totalRounds;
+            document.getElementById('metric-rounds-sub').innerHTML =
+                `Jan 12 – Dec 14, 2026 • <strong class="text-rdgc-green">${totalAppearances.toLocaleString()}</strong> appearances`;
+
+            document.getElementById('metric-avg-field').textContent = avgField;
+            if (totalRounds > 0) {
+                const counts = rounds.map(r => Number(r.players) || 0);
+                const minP = Math.min(...counts);
+                const maxP = Math.max(...counts);
+                document.getElementById('metric-field-sub').innerHTML =
+                    `Range: <strong class="text-rdgc-green">${minP} – ${maxP}</strong> players`;
+            } else {
+                document.getElementById('metric-field-sub').textContent = 'No player turnouts logged yet';
+            }
+
+            document.getElementById('metric-total-prizes').textContent =
+                `€${totalPrizes.toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            if (totalRounds > 0) {
+                const prizes = rounds.map(r => Number(r.prize) || 0);
+                const minPr = Math.min(...prizes);
+                const maxPr = Math.max(...prizes);
+                document.getElementById('metric-prizes-sub').innerHTML =
+                    `Avg: <strong class="text-rdgc-green">€${avgPrize}</strong> / round • Range: <strong class="text-rdgc-green">€${minPr} – €${maxPr}</strong>`;
+            } else {
+                document.getElementById('metric-prizes-sub').textContent = 'No prizes paid yet';
+            }
+
+            document.getElementById('metric-avg-score').innerHTML =
+                `${avgScore} <span class="text-base font-sans font-semibold text-slate-500">pts</span>`;
+            if (totalRounds > 0) {
+                const scores = rounds.map(r => Number(r.score) || 0);
+                const highVal = Math.max(...scores);
+                const lowVal = Math.min(...scores);
+                const highWinners = [...new Set(rounds.filter(r => Number(r.score) === highVal).map(r => getPlayerNameById(r.winnerId)))];
+                document.getElementById('metric-score-sub').innerHTML =
+                    `High: <strong class="text-rdgc-green">${highVal} pts</strong> (${escapeHtml(highWinners.join(', '))}) • Low: <strong class="text-rdgc-green">${lowVal} pts</strong>`;
+            } else {
+                document.getElementById('metric-score-sub').textContent = 'No scores logged yet';
+            }
+
+            // Champions Summary Line
+            const champions = computeChampionStats()
+                .filter(c => c.wins > 0)
+                .sort((a, b) => b.wins - a.wins || b.totalPrize - a.totalPrize);
+            const multiCount = champions.filter(c => c.wins >= 2).length;
+            if (champions.length > 0) {
+                const leader = champions[0];
+                document.getElementById('champions-summary-line').textContent =
+                    `${champions.length} unique champions across ${multiCount} multi-time winners • Leader: ${leader.name} (${leader.wins} ${leader.wins === 1 ? 'win' : 'wins'})`;
+            } else {
+                document.getElementById('champions-summary-line').textContent =
+                    'No winners recorded yet — log your first Monday round to crown a champion.';
+            }
+
+            // Roll of Honour Tier Cards: 4 Wins, 3 Wins, 2 Wins, 1 Win
+            const grid = document.getElementById('roll-of-honour-grid');
+            const tier4Plus = champions.filter(c => c.wins >= 4);
+            const tier3 = champions.filter(c => c.wins === 3);
+            const tier2 = champions.filter(c => c.wins === 2);
+            const tier1 = champions.filter(c => c.wins === 1);
+
+            if (champions.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-8 text-center text-xs text-slate-500 bg-rdgc-cream rounded-xl border border-dashed border-stone-300">
+                        Roll of Honour is currently empty. Use <strong>Log Round &amp; Payouts</strong> or click <strong>Reset 2026 Report</strong>.
+                    </div>
+                `;
+                return;
+            }
+
+            const buildTierBlock = (heading, badgeText, badgeClasses, list, cardBorder) => `
+                <div class="bg-rdgc-cream rounded-xl p-4 border ${cardBorder} flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="font-serif text-base font-bold text-rdgc-green">${heading}</h3>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${badgeClasses}">${badgeText}</span>
+                    </div>
+                    <div class="space-y-2 flex-1">
+                        ${list.length > 0 ? list.map(c => `
+                            <div class="bg-white rounded-lg p-2.5 border border-stone-200/90 shadow-2xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-rdgc-green truncate">${escapeHtml(c.name)}</span>
+                                    <span class="text-xs font-bold text-rdgc-brass shrink-0">€${c.totalPrize}</span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">
+                                    Dates: <span class="font-medium text-slate-700">${escapeHtml(c.winDates.join(', '))}</span>
+                                </div>
+                            </div>
+                        `).join('') : `<div class="text-xs text-slate-400 italic py-4 text-center">None in this tier</div>`}
+                    </div>
+                </div>
+            `;
+
+            const tier1Card = `
+                <div class="bg-rdgc-cream rounded-xl p-4 border border-stone-200 flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="font-serif text-base font-bold text-rdgc-green">1 Win</h3>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-stone-200 text-slate-700">${tier1.length} Winners</span>
+                    </div>
+                    <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5 flex-1">
+                        ${tier1.length > 0 ? tier1.map(c => `
+                            <div class="bg-white rounded-lg px-2.5 py-2 border border-stone-200/80 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</div>
+                                    <div class="text-[10px] text-slate-500">${escapeHtml(c.winDates.join(', '))}</div>
+                                </div>
+                                <span class="font-bold text-rdgc-green shrink-0">€${c.totalPrize}</span>
+                            </div>
+                        `).join('') : `<div class="text-xs text-slate-400 italic py-4 text-center">None in this tier</div>`}
+                    </div>
+                </div>
+            `;
+
+            grid.innerHTML =
+                buildTierBlock('4 Wins', `${tier4Plus.length} Leader`, 'bg-rdgc-brass text-rdgc-deep', tier4Plus, 'border-rdgc-brass/60') +
+                buildTierBlock('3 Wins', `${tier3.length} Players`, 'bg-rdgc-green text-rdgc-brassLight', tier3, 'border-stone-200') +
+                buildTierBlock('2 Wins', `${tier2.length} Players`, 'bg-rdgc-brassSoft text-rdgc-green border border-rdgc-brass/30', tier2, 'border-stone-200') +
+                tier1Card;
+        }
+
+        // =====================================================================
+        // 39-WEEK RESULTS ARCHIVE (SEARCH & MULTI-FACET FILTERS)
+        // =====================================================================
+        function populateChampionFilter() {
+            const select = document.getElementById('filter-champion');
+            if (!select) return;
+            const prev = select.value;
+            const ids = [...new Set(state.rounds.map(r => r.winnerId).filter(Boolean))];
+            const items = ids.map(id => ({ id, name: getPlayerNameById(id) }))
+                .sort((a, b) => a.name.localeCompare(b.name));
+
+            select.innerHTML = `<option value="all">All Champions (${items.length})</option>` +
+                items.map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
+
+            if ([...select.options].some(o => o.value === prev)) {
+                select.value = prev;
+            }
+        }
+
+        function resetArchiveFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-month').value = 'all';
+            document.getElementById('filter-champion').value = 'all';
+            document.getElementById('filter-min-players').value = '';
+            document.getElementById('filter-max-players').value = '';
+            document.getElementById('filter-weather-cat').value = 'all';
+            renderArchiveTable();
+        }
+
+        function matchesWeatherCategory(weatherStr, category) {
+            if (category === 'all') return true;
+            const w = (weatherStr || '').toLowerCase();
+            if (category === 'sunny') {
+                return w.includes('sun') || w.includes('warm') || w.includes('dry') || w.includes('fine') || w.includes('bright');
+            }
+            if (category === 'breeze') {
+                return w.includes('breeze') || w.includes('wind') || w.includes('sea air') || w.includes('coastal');
+            }
+            if (category === 'winter') {
+                return w.includes('cool') || w.includes('cold') || w.includes('winter') || w.includes('gusty') || w.includes('blustery') || w.includes('brisk');
+            }
+            if (category === 'damp') {
+                return w.includes('rain') || w.includes('drizzle') || w.includes('damp') || w.includes('mist');
+            }
+            return true;
+        }
+
+        function renderArchiveTable() {
+            const search = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+            const month = document.getElementById('filter-month')?.value || 'all';
+            const champ = document.getElementById('filter-champion')?.value || 'all';
+            const minP = document.getElementById('filter-min-players')?.value;
+            const maxP = document.getElementById('filter-max-players')?.value;
+            const weatherCat = document.getElementById('filter-weather-cat')?.value || 'all';
+
+            const sortedRounds = [...state.rounds].sort((a, b) => a.date.localeCompare(b.date));
+
+            const filtered = sortedRounds.filter(r => {
+                const winnerName = getPlayerNameById(r.winnerId).toLowerCase();
+                const dateFormatted = formatReportDate(r.date).toLowerCase();
+                const weatherText = (r.weather || '').toLowerCase();
+                const pCount = Number(r.players) || 0;
+
+                if (month !== 'all' && !r.date.includes(month)) return false;
+                if (champ !== 'all' && r.winnerId !== champ) return false;
+                if (minP !== '' && minP !== undefined && pCount < Number(minP)) return false;
+                if (maxP !== '' && maxP !== undefined && pCount > Number(maxP)) return false;
+                if (!matchesWeatherCategory(weatherText, weatherCat)) return false;
+
+                if (search) {
+                    const hit = winnerName.includes(search) ||
+                        r.date.includes(search) ||
+                        dateFormatted.includes(search) ||
+                        weatherText.includes(search) ||
+                        String(r.score).includes(search) ||
+                        String(r.prize).includes(search);
+                    if (!hit) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('archive-match-badge').textContent =
+                `${filtered.length} of ${sortedRounds.length} round${sortedRounds.length === 1 ? '' : 's'}`;
+
+            const sumBar = document.getElementById('archive-filtered-summary');
+            if (filtered.length > 0) {
+                const fAppearances = filtered.reduce((acc, r) => acc + (Number(r.players) || 0), 0);
+                const fAvgField = (fAppearances / filtered.length).toFixed(2);
+                const fAvgScore = (filtered.reduce((acc, r) => acc + (Number(r.score) || 0), 0) / filtered.length).toFixed(2);
+                const fPrizes = filtered.reduce((acc, r) => acc + (Number(r.prize) || 0), 0);
+                sumBar.innerHTML = `
+                    <span>Filtered Rounds: <strong>${filtered.length}</strong> (${fAppearances} appearances • ${fAvgField} avg field)</span>
+                    <span>Avg Win Score: <strong>${fAvgScore} pts</strong> • Prizes Paid: <strong>€${fPrizes.toFixed(2)}</strong></span>
+                `;
+            } else {
+                sumBar.innerHTML = `<span>No rounds match the current filters.</span>`;
+            }
+
+            const tbody = document.getElementById('archive-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-10 text-center text-slate-500 text-xs sm:text-sm">
+                            No matching Monday rounds found. Try clearing your filters or logging a new round.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, i) => {
+                const winnerName = getPlayerNameById(r.winnerId);
+                const isRecordField = Number(r.players) >= 59;
+                const isHighScore = Number(r.score) >= 35;
+
+                return `
+                    <tr class="hover:bg-rdgc-cream/70 transition">
+                        <td class="py-3 px-3.5 text-center text-slate-400 font-semibold">${i + 1}</td>
+                        <td class="py-3 px-3.5 font-bold text-rdgc-green whitespace-nowrap">${formatReportDate(r.date)}</td>
+                        <td class="py-3 px-3.5 text-center">
+                            <span class="px-2 py-0.5 rounded-md ${isRecordField ? 'bg-rdgc-brassSoft text-rdgc-green font-bold border border-rdgc-brass/40' : 'text-slate-700 font-medium'}">
+                                ${r.players}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(winnerName)}</td>
+                        <td class="py-3 px-3.5 text-center">
+                            <span class="px-2.5 py-0.5 rounded-md font-bold ${isHighScore ? 'bg-rdgc-green text-rdgc-brassLight' : 'bg-rdgc-cream text-rdgc-green border border-stone-200'}">
+                                ${r.score} pts
+                            </span>
+                        </td>
+                        <td class="py-3 px-3.5 text-right font-bold text-rdgc-green whitespace-nowrap">€${Number(r.prize).toFixed(0)}</td>
+                        <td class="py-3 px-3.5 text-slate-600 text-xs sm:text-[13px]">${escapeHtml(r.weather)}</td>
+                        <td class="py-3 px-3.5 text-center">
+                            <button onclick="deleteRoundById('${r.id}')" title="Delete round" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function deleteRoundById(id) {
+            openConfirmModal(
+                'Delete Round Result',
+                'Remove this round from the competition log? Season metrics, Roll of Honour totals, and weather analytics will update automatically.',
+                () => {
+                    state.rounds = state.rounds.filter(r => r.id !== id);
+                    persistState();
+                    renderAllViews();
+                    showToast('Round deleted.', 'info');
+                }
+            );
+        }
+
+        // =====================================================================
+        // LOG ROUND & PAYOUTS CALCULATOR
+        // =====================================================================
+        function populateWinnerSelect() {
+            const sel = document.getElementById('input-round-winner');
+            if (!sel) return;
+            const current = sel.value;
+            sel.innerHTML = state.roster.map(p =>
+                `<option value="${p.id}">${escapeHtml(p.name)} (HI ${Number(p.hi).toFixed(1)})</option>`
+            ).join('');
+            if (current && [...sel.options].some(o => o.value === current)) {
+                sel.value = current;
+            }
+        }
+
+        function applyRoundWeatherPreset() {
+            const presetVal = document.getElementById('input-weather-preset').value;
+            if (presetVal) {
+                document.getElementById('input-round-weather').value = presetVal;
+            }
+        }
+
+        function computePayoutBreakdown() {
+            const playersCount = Math.max(1, Number(document.getElementById('input-round-players').value) || 0);
+            const score = Number(document.getElementById('input-round-score').value) || 0;
+            const entryFee = Math.max(0, Number(document.getElementById('input-entry-fee').value) || 0);
+            const twosPot = Math.max(0, Number(document.getElementById('input-twos-pot').value) || 0);
+            const overrideVal = document.getElementById('input-winner-prize-override').value.trim();
+            const splitMode = document.getElementById('input-split-mode').value;
+            const notes = document.getElementById('input-cb-notes').value.trim();
+
+            const grossPot = +(playersCount * entryFee).toFixed(2);
+            let firstPrize = 0;
+            let secondPrize = 0;
+            let thirdPrize = 0;
+
+            if (overrideVal !== '' && !isNaN(Number(overrideVal))) {
+                firstPrize = Math.max(0, Math.round(Number(overrideVal)));
+            } else if (splitMode === 'winner_take_prize') {
+                // Matches 2026 report prize scale (~€1.55 per player)
+                firstPrize = Math.round(playersCount * 1.55);
+            } else if (splitMode === 'pot_60_25_15') {
+                firstPrize = +(grossPot * 0.60).toFixed(2);
+                secondPrize = +(grossPot * 0.25).toFixed(2);
+                thirdPrize = +(grossPot * 0.15).toFixed(2);
+            } else if (splitMode === 'pot_70_30') {
+                firstPrize = +(grossPot * 0.70).toFixed(2);
+                secondPrize = +(grossPot * 0.30).toFixed(2);
+            } else if (splitMode === 'full_pot_winner') {
+                firstPrize = grossPot;
+            }
+
+            return { playersCount, score, grossPot, twosPot, firstPrize, secondPrize, thirdPrize, splitMode, notes };
+        }
+
+        function calculateRoundPayouts() {
+            const winnerId = document.getElementById('input-round-winner').value;
+            const winnerName = getPlayerNameById(winnerId);
+            const calc = computePayoutBreakdown();
+
+            const fmtMoney = val => Number.isInteger(val) ? `€${val}` : `€${val.toFixed(2)}`;
+            document.getElementById('preview-first-prize').textContent = fmtMoney(calc.firstPrize);
+            document.getElementById('preview-gross-pot').textContent = `€${calc.grossPot.toFixed(2)}`;
+            document.getElementById('preview-twos-pot').textContent = `€${calc.twosPot.toFixed(2)}`;
+
+            const diff = (calc.score - 31.28).toFixed(2);
+            const diffEl = document.getElementById('preview-score-diff');
+            diffEl.textContent = `${Number(diff) >= 0 ? '+' : ''}${diff} pts`;
+
+            const rows = [
+                `<div class="flex items-center justify-between bg-rdgc-dark/90 border border-rdgc-brass/50 rounded-xl p-3">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-rdgc-brassLight block">1st Place Winner</span>
+                        <span class="text-sm font-bold text-white">${escapeHtml(winnerName)} (${calc.score} pts)</span>
+                    </div>
+                    <span class="font-serif text-lg font-bold text-rdgc-brassLight">${fmtMoney(calc.firstPrize)}</span>
+                </div>`
+            ];
+
+            if (calc.secondPrize > 0) {
+                rows.push(`
+                    <div class="flex items-center justify-between bg-rdgc-dark/45 border border-white/10 rounded-xl p-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">2nd Place</span>
+                            <span class="text-xs font-medium text-emerald-100">Runner-Up (Countback applied)</span>
+                        </div>
+                        <span class="font-serif text-base font-bold text-white">${fmtMoney(calc.secondPrize)}</span>
+                    </div>
+                `);
+            }
+
+            if (calc.thirdPrize > 0) {
+                rows.push(`
+                    <div class="flex items-center justify-between bg-rdgc-dark/45 border border-white/10 rounded-xl p-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">3rd Place</span>
+                            <span class="text-xs font-medium text-emerald-100">Third Place</span>
+                        </div>
+                        <span class="font-serif text-base font-bold text-white">${fmtMoney(calc.thirdPrize)}</span>
+                    </div>
+                `);
+            }
+
+            if (calc.twosPot > 0) {
+                rows.push(`
+                    <div class="flex items-center justify-between bg-rdgc-dark/45 border border-white/10 rounded-xl p-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-rdgc-brassLight block">Twos / Nearest the Pin</span>
+                            <span class="text-xs font-medium text-emerald-100">Shared among 2s / NTP winners</span>
+                        </div>
+                        <span class="font-serif text-base font-bold text-rdgc-brassLight">€${calc.twosPot.toFixed(2)}</span>
+                    </div>
+                `);
+            }
+
+            document.getElementById('preview-payout-rows').innerHTML = rows.join('');
+            document.getElementById('preview-notes-text').textContent = calc.notes
+                ? calc.notes
+                : 'Tied scores are separated by Back 9 (Holes 10–18), Back 6 (13–18), Back 3 (16–18), then Hole 18.';
+        }
+
+        function handleSaveRound(event) {
+            event.preventDefault();
+            const date = document.getElementById('input-round-date').value;
+            const winnerId = document.getElementById('input-round-winner').value;
+            let weather = document.getElementById('input-round-weather').value.trim() || 'Fine links weather';
+            const calc = computePayoutBreakdown();
+
+            if (!date || !winnerId) {
+                showToast('Please select a date and winner.', 'error');
+                return;
+            }
+
+            const extras = [];
+            if (calc.twosPot > 0) extras.push(`2s/NTP pot €${calc.twosPot.toFixed(0)}`);
+            if (calc.notes) extras.push(calc.notes);
+            if (extras.length > 0) {
+                weather = `${weather} (${extras.join('; ')})`;
+            }
+
+            const roundEntry = {
+                id: 'r_' + Date.now(),
+                date,
+                players: calc.playersCount,
+                winnerId,
+                score: calc.score,
+                prize: Number(calc.firstPrize),
+                weather
+            };
+
+            state.rounds.push(roundEntry);
+            persistState();
+            renderAllViews();
+            switchTab('archive');
+            showToast(`Logged ${formatReportDate(date)}: ${getPlayerNameById(winnerId)} (${calc.score} pts, €${calc.firstPrize}).`, 'success');
+        }
+
+        // =====================================================================
+        // TEE SHEET GENERATOR & WHATSAPP COPY
+        // =====================================================================
+        function renderTeeSheetRoster() {
+            const container = document.getElementById('ts-roster-list');
+            document.getElementById('ts-attending-count').textContent = state.attendingIds.length;
+
+            if (state.roster.length === 0) {
+                container.innerHTML = `<div class="col-span-2 text-xs text-slate-500 py-4 text-center">No players in roster.</div>`;
+                return;
+            }
+
+            container.innerHTML = state.roster.map(p => {
+                const isChecked = state.attendingIds.includes(p.id);
+                return `
+                    <label class="flex items-center gap-2.5 p-2 rounded-xl border ${isChecked ? 'bg-rdgc-cream border-rdgc-green/40' : 'bg-white border-stone-200'} cursor-pointer hover:bg-rdgc-cream/70 transition">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAttendingPlayer('${p.id}')" class="w-4 h-4 rounded text-rdgc-green focus:ring-rdgc-green">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.name)}</div>
+                            <div class="text-[10px] text-slate-500">HI ${Number(p.hi).toFixed(1)}</div>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function toggleAttendingPlayer(id) {
+            if (state.attendingIds.includes(id)) {
+                state.attendingIds = state.attendingIds.filter(x => x !== id);
+            } else {
+                state.attendingIds.push(id);
+            }
+            persistState();
+            renderTeeSheetRoster();
+            generateTeeSheetGroups(false);
+        }
+
+        function setAllAttending(all) {
+            state.attendingIds = all ? state.roster.map(p => p.id) : [];
+            persistState();
+            renderTeeSheetRoster();
+            generateTeeSheetGroups(false);
+        }
+
+        function computeGroupSizes(count, preferredSize) {
+            if (count === 0) return [];
+            if (preferredSize === '3') {
+                const sizes = [];
+                let rem = count;
+                while (rem > 4) { sizes.push(3); rem -= 3; }
+                if (rem === 4) sizes.push(4);
+                else if (rem > 0) sizes.push(rem);
+                return sizes;
+            }
+            if (preferredSize === '4') {
+                const sizes = [];
+                let rem = count;
+                while (rem >= 4) { sizes.push(4); rem -= 4; }
+                if (rem > 0) sizes.push(rem);
+                return sizes;
+            }
+            // 'auto' smart mix of 3-balls and 4-balls
+            if (count <= 4) return [count];
+            if (count === 5) return [3, 2];
+            if (count === 6) return [3, 3];
+            if (count === 7) return [4, 3];
+            if (count === 8) return [4, 4];
+            if (count === 9) return [3, 3, 3];
+            if (count === 10) return [4, 3, 3];
+            if (count === 11) return [4, 4, 3];
+            const sizes = [];
+            let rem = count;
+            while (rem > 0) {
+                if (rem === 5) { sizes.push(3, 2); break; }
+                if (rem === 6) { sizes.push(3, 3); break; }
+                if (rem === 7) { sizes.push(4, 3); break; }
+                if (rem === 9) { sizes.push(3, 3, 3); break; }
+                if (rem >= 4) { sizes.push(4); rem -= 4; }
+                else { sizes.push(rem); rem = 0; }
+            }
+            return sizes;
+        }
+
+        function generateTeeSheetGroups(notify = true) {
+            const mode = document.getElementById('ts-pairing-mode').value;
+            const preferredSize = document.getElementById('ts-group-size').value;
+            let players = state.roster.filter(p => state.attendingIds.includes(p.id));
+
+            if (mode === 'random') {
+                players = [...players].sort(() => Math.random() - 0.5);
+            } else if (mode === 'balanced') {
+                const sortedByHi = [...players].sort((a, b) => Number(a.hi) - Number(b.hi));
+                const sizes = computeGroupSizes(sortedByHi.length, preferredSize);
+                const buckets = sizes.map(() => []);
+                const numG = buckets.length;
+                if (numG > 0) {
+                    sortedByHi.forEach((pl, idx) => {
+                        const row = Math.floor(idx / numG);
+                        const col = row % 2 === 0 ? idx % numG : numG - 1 - (idx % numG);
+                        buckets[col].push(pl.id);
+                    });
+                }
+                state.teeGroups = buckets;
+                persistState();
+                renderTeeSheetView();
+                if (notify) showToast('Generated balanced handicap tee groups.', 'success');
+                return;
+            } else if (mode === 'standings') {
+                const champStats = computeChampionStats();
+                const rankScore = {};
+                champStats.forEach(c => {
+                    rankScore[c.id] = c.wins * 1000 + c.totalPrize;
+                });
+                players = [...players].sort((a, b) => (rankScore[b.id] || 0) - (rankScore[a.id] || 0) || a.name.localeCompare(b.name));
+            }
+
+            const sizes = computeGroupSizes(players.length, preferredSize);
+            const groups = [];
+            let offset = 0;
+            sizes.forEach(sz => {
+                groups.push(players.slice(offset, offset + sz).map(p => p.id));
+                offset += sz;
+            });
+
+            state.teeGroups = groups;
+            persistState();
+            renderTeeSheetView();
+            if (notify) showToast('Tee sheet generated.', 'success');
+        }
+
+        function formatTeeTime(startHHMM, offsetMins) {
+            const [hh, mm] = startHHMM.split(':').map(Number);
+            const total = (hh * 60 + mm + offsetMins) % (24 * 60);
+            const nh = String(Math.floor(total / 60)).padStart(2, '0');
+            const nm = String(total % 60).padStart(2, '0');
+            return `${nh}:${nm}`;
+        }
+
+        function renderTeeSheetView() {
+            const container = document.getElementById('ts-groups-container');
+            const waArea = document.getElementById('ts-whatsapp-text');
+            const dateVal = document.getElementById('ts-date').value;
+            const teeVal = document.getElementById('ts-tee').value;
+            const startTime = document.getElementById('ts-start-time').value || '09:00';
+            const interval = Number(document.getElementById('ts-interval').value) || 8;
+
+            const activeGroups = state.teeGroups
+                .map(g => g.filter(id => state.attendingIds.includes(id)))
+                .filter(g => g.length > 0);
+
+            if (activeGroups.length === 0) {
+                container.innerHTML = `
+                    <div class="py-8 text-center text-xs text-slate-500 bg-rdgc-cream rounded-xl border border-dashed border-stone-300">
+                        Select attending players on the left to build tee groups.
+                    </div>
+                `;
+                waArea.value = '';
+                return;
+            }
+
+            const waLines = [
+                `⛳ *THE ROYAL DUBLIN GOLF CLUB*`,
+                `🏌️ *Revolut Monday Group — ${formatLongDate(dateVal)}*`,
+                `📍 ${teeVal} • Starts ${startTime}`,
+                ``
+            ];
+
+            container.innerHTML = activeGroups.map((groupIds, idx) => {
+                const teeTime = formatTeeTime(startTime, idx * interval);
+                const members = groupIds.map(id => state.roster.find(p => p.id === id)).filter(Boolean);
+                const sizeLabel = members.length === 4 ? '4-Ball' : members.length === 3 ? '3-Ball' : `${members.length}-Ball`;
+
+                waLines.push(`🕒 *${teeTime}* (${sizeLabel})`);
+                members.forEach(m => {
+                    waLines.push(`• ${m.name} (${Number(m.hi).toFixed(1)})`);
+                });
+                waLines.push(``);
+
+                return `
+                    <div class="bg-rdgc-cream rounded-xl p-3.5 border border-stone-200 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="px-3 py-2 rounded-xl bg-rdgc-green text-rdgc-brassLight font-serif font-bold text-base text-center shrink-0">
+                            ${teeTime}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-rdgc-green">
+                                Group ${idx + 1} • ${sizeLabel} • ${teeVal}
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                ${members.map(m => `
+                                    <span class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs font-semibold text-slate-800">
+                                        ${escapeHtml(m.name)} <span class="text-slate-400 font-normal">(${Number(m.hi).toFixed(1)})</span>
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            waLines.push(`See you on the links — pints in the clubhouse after!`);
+            waArea.value = waLines.join('\n');
+        }
+
+        function copyWhatsAppSheet() {
+            const box = document.getElementById('ts-whatsapp-text');
+            if (!box.value.trim()) {
+                showToast('No tee sheet text to copy yet.', 'error');
+                return;
+            }
+            box.select();
+            box.setSelectionRange(0, 999999);
+            try {
+                document.execCommand('copy');
+                showToast('WhatsApp tee sheet copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Please select and copy the WhatsApp text manually.', 'error');
+            }
+        }
+
+        // =====================================================================
+        // COURSE & WEATHER ANALYTICS
+        // =====================================================================
+        function renderCourseAndWeatherAnalytics() {
+            const rounds = state.rounds;
+            document.getElementById('analytics-sample-badge').textContent =
+                `Based on ${rounds.length} round${rounds.length === 1 ? '' : 's'}`;
+
+            const categories = [
+                { key: 'sunny', title: 'Sunny & Warm Links', icon: 'fa-sun', badge: 'Fast Fairways' },
+                { key: 'breeze', title: 'Breezy & Coastal Wind', icon: 'fa-wind', badge: 'Dublin Bay' },
+                { key: 'winter', title: 'Cool / Winter / Gusty', icon: 'fa-temperature-low', badge: 'Maritime' },
+                { key: 'damp', title: 'Rain / Drizzle / Mist', icon: 'fa-cloud-rain', badge: 'Damp Links' }
+            ];
+
+            const cardsEl = document.getElementById('weather-analytics-cards');
+            cardsEl.innerHTML = categories.map(cat => {
+                const matching = rounds.filter(r => matchesWeatherCategory(r.weather, cat.key));
+                const count = matching.length;
+                const avgScore = count > 0
+                    ? (matching.reduce((s, r) => s + (Number(r.score) || 0), 0) / count).toFixed(2)
+                    : '—';
+                const avgField = count > 0
+                    ? (matching.reduce((s, r) => s + (Number(r.players) || 0), 0) / count).toFixed(1)
+                    : '—';
+                const avgPrize = count > 0
+                    ? `€${(matching.reduce((s, r) => s + (Number(r.prize) || 0), 0) / count).toFixed(2)}`
+                    : '—';
+
+                return `
+                    <div class="bg-rdgc-cream rounded-xl p-4 border border-stone-200 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-rdgc-green flex items-center gap-1.5">
+                                    <i class="fa-solid ${cat.icon} text-rdgc-brass"></i> ${cat.title}
+                                </span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-stone-200 text-slate-600">${cat.badge}</span>
+                            </div>
+                            <div class="font-serif text-2xl font-bold text-rdgc-green mt-2">
+                                ${avgScore} <span class="text-xs font-sans font-semibold text-slate-500">${avgScore !== '—' ? 'avg pts' : ''}</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-stone-200/80 text-xs text-slate-600 space-y-0.5">
+                            <div>Rounds: <strong class="text-slate-900">${count}</strong> • Avg Field: <strong class="text-slate-900">${avgField}</strong></div>
+                            <div>Avg Winner Prize: <strong class="text-rdgc-green">${avgPrize}</strong></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Month-by-Month Breakdown Table
+            const monthNames = [
+                { code: '-01-', label: 'January' },
+                { code: '-02-', label: 'February' },
+                { code: '-03-', label: 'March' },
+                { code: '-04-', label: 'April' },
+                { code: '-05-', label: 'May' },
+                { code: '-06-', label: 'June' },
+                { code: '-07-', label: 'July' },
+                { code: '-08-', label: 'August' },
+                { code: '-09-', label: 'September' },
+                { code: '-10-', label: 'October' },
+                { code: '-11-', label: 'November' },
+                { code: '-12-', label: 'December' }
+            ];
+
+            const monthlyRows = monthNames
+                .map(m => {
+                    const mRounds = rounds.filter(r => r.date.includes(m.code));
+                    if (mRounds.length === 0) return '';
+                    const mAvgField = (mRounds.reduce((s, r) => s + (Number(r.players) || 0), 0) / mRounds.length).toFixed(1);
+                    const mAvgScore = (mRounds.reduce((s, r) => s + (Number(r.score) || 0), 0) / mRounds.length).toFixed(2);
+                    const mHigh = Math.max(...mRounds.map(r => Number(r.score) || 0));
+                    const mPrizes = mRounds.reduce((s, r) => s + (Number(r.prize) || 0), 0);
+
+                    return `
+                        <tr class="hover:bg-rdgc-cream/60 transition">
+                            <td class="py-2.5 px-4 font-bold text-rdgc-green">${m.label}</td>
+                            <td class="py-2.5 px-4 text-center font-semibold">${mRounds.length}</td>
+                            <td class="py-2.5 px-4 text-center">${mAvgField}</td>
+                            <td class="py-2.5 px-4 text-center font-semibold text-slate-800">${mAvgScore} pts</td>
+                            <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded bg-rdgc-brassSoft text-rdgc-green font-bold text-xs">${mHigh} pts</span></td>
+                            <td class="py-2.5 px-4 text-right font-bold text-rdgc-green">€${mPrizes.toFixed(2)}</td>
+                        </tr>
+                    `;
+                })
+                .filter(Boolean);
+
+            const mBody = document.getElementById('monthly-analytics-body');
+            mBody.innerHTML = monthlyRows.length > 0
+                ? monthlyRows.join('')
+                : `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No monthly round data available.</td></tr>`;
+        }
+
+        // =====================================================================
+        // ROSTER MODAL & SEASON / JSON BACKUP CONTROLS
+        // =====================================================================
+        function openRosterModal() {
+            renderRosterModalList();
+            const modal = document.getElementById('roster-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRosterModal() {
+            const modal = document.getElementById('roster-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            renderAllViews();
+            renderTeeSheetView();
+        }
+
+        function renderRosterModalList() {
+            const listEl = document.getElementById('roster-modal-list');
+            document.getElementById('roster-modal-count').textContent = state.roster.length;
+
+            if (state.roster.length === 0) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">Roster is empty. Add a member above.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = state.roster.map(p => `
+                <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                        <input type="text" value="${escapeHtml(p.name)}" onchange="updateMemberName('${p.id}', this.value)"
+                            class="w-full max-w-xs rounded-lg border border-stone-200 hover:border-stone-300 focus:border-rdgc-green px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none">
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs text-slate-500">HI:</span>
+                        <input type="number" step="0.1" min="-5" max="54" value="${Number(p.hi).toFixed(1)}"
+                            onchange="updateMemberHandicap('${p.id}', this.value)"
+                            class="w-20 rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-bold text-right text-rdgc-green focus:outline-none focus:ring-2 focus:ring-rdgc-green">
+                        <button type="button" onclick="removeMember('${p.id}')" title="Remove member" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addRosterMember(e) {
+            e.preventDefault();
+            const nameInp = document.getElementById('new-member-name');
+            const hiInp = document.getElementById('new-member-hi');
+            const name = nameInp.value.trim();
+            const hi = parseFloat(hiInp.value);
+
+            if (!name || isNaN(hi)) return;
+
+            const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'member';
+            const uniqueId = `${baseId}_${Date.now().toString().slice(-4)}`;
+
+            state.roster.push({ id: uniqueId, name, hi });
+            state.attendingIds.push(uniqueId);
+            persistState();
+
+            nameInp.value = '';
+            hiInp.value = '';
+            renderRosterModalList();
+            showToast(`Added ${name} (HI ${hi.toFixed(1)}) to roster.`, 'success');
+        }
+
+        function updateMemberName(id, newName) {
+            const trimmed = newName.trim();
+            if (!trimmed) return;
+            const member = state.roster.find(p => p.id === id);
+            if (member) {
+                member.name = trimmed;
+                persistState();
+                showToast('Member name updated.', 'info');
+            }
+        }
+
+        function updateMemberHandicap(id, newHi) {
+            const parsed = parseFloat(newHi);
+            if (isNaN(parsed)) return;
+            const member = state.roster.find(p => p.id === id);
+            if (member) {
+                member.hi = parsed;
+                persistState();
+                showToast(`Updated ${member.name} to HI ${parsed.toFixed(1)}.`, 'info');
+            }
+        }
+
+        function removeMember(id) {
+            const member = state.roster.find(p => p.id === id);
+            state.roster = state.roster.filter(p => p.id !== id);
+            state.attendingIds = state.attendingIds.filter(x => x !== id);
+            persistState();
+            renderRosterModalList();
+            if (member) showToast(`Removed ${member.name} from roster.`, 'info');
+        }
+
+        function confirmStartFresh2027() {
+            openConfirmModal(
+                'Start Fresh 2027 Season',
+                'Clear all round results to start the 2027 season fresh? Your member roster and handicap indexes will be kept intact, and you can restore the 2026 Report anytime.',
+                () => {
+                    state.rounds = [];
+                    persistState();
+                    renderAllViews();
+                    showToast('Started fresh 2027 season — round results cleared, roster kept.', 'success');
+                }
+            );
+        }
+
+        function confirmReset2026Report() {
+            openConfirmModal(
+                'Reset to Official 2026 Report',
+                'Restore the exact official 2026 Season Report dataset (39 rounds, 1,390 appearances, €2,188.00 winner prizes, and all 26 champions)?',
+                () => {
+                    resetToOfficialDataset(true);
+                    if (!document.getElementById('roster-modal').classList.contains('hidden')) {
+                        renderRosterModalList();
+                    }
+                }
+            );
+        }
+
+        function exportJsonBackup() {
+            try {
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    club: 'The Royal Dublin Golf Club',
+                    group: 'Revolut Monday Group',
+                    ...state
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `rdgc-revolut-monday-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('JSON backup exported.', 'success');
+            } catch (err) {
+                showToast('Unable to export JSON file.', 'error');
+            }
+        }
+
+        function importJsonBackup(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.roster) && Array.isArray(data.rounds)) {
+                        state.roster = data.roster;
+                        state.rounds = data.rounds;
+                        state.attendingIds = Array.isArray(data.attendingIds)
+                            ? data.attendingIds
+                            : data.roster.map(p => p.id);
+                        state.teeGroups = Array.isArray(data.teeGroups) ? data.teeGroups : [];
+                        persistState();
+                        renderAllViews();
+                        renderTeeSheetView();
+                        showToast('JSON backup imported successfully!', 'success');
+                    } else {
+                        showToast('Invalid JSON backup structure.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Could not parse JSON file.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // =====================================================================
+        // TOASTS, CONFIRMATION MODAL & DATE FORMATTING HELPERS
+        // =====================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const palette = {
+                success: 'bg-rdgc-green text-white border-rdgc-brass',
+                error: 'bg-rose-900 text-white border-rose-400',
+                info: 'bg-slate-900 text-white border-slate-500'
+            };
+            const icons = {
+                success: 'fa-circle-check text-rdgc-brassLight',
+                error: 'fa-circle-exclamation text-rose-300',
+                info: 'fa-circle-info text-emerald-300'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-semibold transition-all duration-300 ${palette[type] || palette.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            okBtn.onclick = () => {
+                close();
+                onConfirm();
+            };
+            cancelBtn.onclick = close;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function formatReportDate(isoStr) {
+            if (!isoStr) return '—';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${Number(parts[2])}/${Number(parts[1])}/${parts[0].slice(-2)}`;
+        }
+
+        function formatShortDayMonth(isoStr) {
+            if (!isoStr) return '';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${Number(parts[2])}/${Number(parts[1])}`;
+        }
+
+        function formatLongDate(isoStr) {
+            if (!isoStr) return 'Monday';
+            const d = new Date(isoStr + 'T00:00:00');
+            if (isNaN(d.getTime())) return isoStr;
+            return d.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
